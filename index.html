@@ -24,6 +24,17 @@
   header p{font-size:12px;color:var(--text3);margin-top:1px;}
   .container{max-width:900px;margin:0 auto;padding:2rem 1.5rem;}
 
+  /* API Key banner */
+  #api-banner{background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--r);padding:1.25rem;margin-bottom:1.5rem;}
+  #api-banner h3{font-size:13px;font-weight:500;margin-bottom:.4rem;color:var(--text);}
+  #api-banner p{font-size:12px;color:var(--text2);margin-bottom:.75rem;}
+  .key-row{display:flex;gap:8px;align-items:center;}
+  #api-input{flex:1;background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--r-sm);padding:9px 12px;font-size:13px;color:var(--text);font-family:'Inter',sans-serif;outline:none;}
+  #api-input:focus{border-color:var(--accent);}
+  #api-input::placeholder{color:var(--text3);}
+  .key-saved{display:none;font-size:12px;color:var(--teal);margin-top:6px;}
+  .key-saved.show{display:block;}
+
   .drop-zone{border:1.5px dashed var(--border2);border-radius:var(--r);padding:3rem 2rem;cursor:pointer;transition:background .2s,border-color .2s;background:var(--surface);text-align:center;}
   .drop-zone:hover,.drop-zone.drag-over{background:var(--surface2);border-color:var(--accent);}
   .drop-zone input{display:none;}
@@ -33,6 +44,8 @@
   .pill{display:inline-block;font-size:11px;padding:3px 10px;border:0.5px solid var(--border2);border-radius:99px;color:var(--text3);margin:0 3px;}
   .btn-primary{background:var(--accent2);color:#fff;border:none;border-radius:var(--r-sm);padding:10px 28px;font-size:14px;font-weight:500;cursor:pointer;font-family:'Inter',sans-serif;transition:opacity .15s;}
   .btn-primary:hover{opacity:.85;}
+  .btn-sm{background:var(--accent2);color:#fff;border:none;border-radius:var(--r-sm);padding:8px 16px;font-size:13px;font-weight:500;cursor:pointer;font-family:'Inter',sans-serif;white-space:nowrap;transition:opacity .15s;}
+  .btn-sm:hover{opacity:.85;}
   .btn-ghost{background:transparent;color:var(--text2);border:0.5px solid var(--border2);border-radius:var(--r-sm);padding:8px 20px;font-size:13px;cursor:pointer;font-family:'Inter',sans-serif;transition:background .15s;}
   .btn-ghost:hover{background:var(--surface2);}
 
@@ -51,13 +64,13 @@
 
   #face-strip{display:none;margin-bottom:1rem;}
   .strip-inner{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:1rem 1.25rem;display:flex;align-items:center;gap:1.25rem;}
-  #face-canvas{width:90px;height:90px;border-radius:var(--r-sm);border:1.5px solid var(--accent);flex-shrink:0;}
+  #face-canvas{width:90px;height:90px;border-radius:var(--r-sm);border:1.5px solid var(--accent);flex-shrink:0;display:block;}
   .strip-meta h3{font-size:14px;font-weight:500;margin-bottom:3px;}
   .strip-meta p{font-size:12px;color:var(--text2);}
 
   #result-section{display:none;}
   .res-header{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r);padding:1.25rem;display:flex;gap:1.25rem;align-items:flex-start;margin-bottom:1rem;}
-  #res-img{width:80px;height:80px;border-radius:var(--r-sm);border:1.5px solid var(--accent);flex-shrink:0;}
+  #res-img{width:80px;height:80px;border-radius:var(--r-sm);border:1.5px solid var(--accent);flex-shrink:0;display:block;}
   .res-hl h2{font-family:'Playfair Display',serif;font-size:19px;font-weight:500;margin-bottom:3px;}
   .res-hl p{font-size:13px;color:var(--text2);margin-bottom:8px;}
   .tag-row{display:flex;flex-wrap:wrap;gap:5px;}
@@ -113,7 +126,6 @@
 
   #err-box{display:none;background:rgba(248,113,113,.08);border:0.5px solid rgba(248,113,113,.3);border-radius:var(--r-sm);padding:.75rem 1rem;font-size:13px;color:var(--coral);margin-top:1rem;}
   .reset-row{text-align:center;margin-top:2rem;}
-  canvas{display:none;}
 </style>
 </head>
 <body>
@@ -128,6 +140,18 @@
 
 <div class="container">
 
+  <!-- API Key -->
+  <div id="api-banner">
+    <h3>🔑 Anthropic API Key</h3>
+    <p>Your key is stored only in your browser (localStorage) and never sent anywhere except directly to Anthropic. Get one free at <a href="https://console.anthropic.com" target="_blank" style="color:var(--accent);">console.anthropic.com</a></p>
+    <div class="key-row">
+      <input type="password" id="api-input" placeholder="sk-ant-..." autocomplete="off">
+      <button class="btn-sm" onclick="saveKey()">Save key</button>
+    </div>
+    <p class="key-saved" id="key-saved">✓ Key saved — ready to analyse</p>
+  </div>
+
+  <!-- Upload -->
   <div id="upload-section">
     <div class="drop-zone" id="dz"
       onclick="document.getElementById('fi').click()"
@@ -146,6 +170,7 @@
     <div id="err-box"></div>
   </div>
 
+  <!-- Loading -->
   <div id="loading-section">
     <img id="load-thumb" src="" alt="preview">
     <div class="ring"></div>
@@ -162,6 +187,7 @@
     </div>
   </div>
 
+  <!-- Face strip -->
   <div id="face-strip">
     <div class="strip-inner">
       <canvas id="face-canvas"></canvas>
@@ -172,6 +198,7 @@
     </div>
   </div>
 
+  <!-- Results -->
   <div id="result-section">
     <div class="res-header">
       <canvas id="res-img"></canvas>
@@ -181,28 +208,21 @@
         <div class="tag-row" id="rh-tags"></div>
       </div>
     </div>
-
     <div class="grid2">
       <div class="card"><p class="ctitle">Face shape analysis</p><div id="r-face"></div></div>
       <div class="card"><p class="ctitle">Skin tone</p><div id="r-skin"></div></div>
     </div>
-
     <div class="card"><p class="ctitle">Feature scores</p><div id="r-scores"></div></div>
-
     <div class="card"><p class="ctitle">Skin details — marks, spots &amp; concerns</p><div id="r-marks"></div></div>
-
     <div class="grid2">
       <div class="card"><p class="ctitle">Hairstyle recommendations</p><div id="r-hair"></div></div>
       <div class="card"><p class="ctitle">Hair colour recommendations</p><div id="r-hcolor"></div></div>
     </div>
-
     <div class="grid2">
       <div class="card"><p class="ctitle">Eyeglasses</p><div id="r-glasses"></div></div>
       <div class="card"><p class="ctitle">Makeup style</p><div id="r-makeup"></div></div>
     </div>
-
     <div class="card"><p class="ctitle">Style personality &amp; overall notes</p><div id="r-pers"></div></div>
-
     <div class="reset-row">
       <button class="btn-ghost" onclick="resetAll()">↺ &nbsp;Analyse another photo</button>
     </div>
@@ -210,33 +230,53 @@
 
 </div>
 
-<canvas id="work-canvas"></canvas>
-
 <script>
-let imgDataURL = null;
-let cropDataURL = null;
+// ── API Key ──
+function saveKey(){
+  const v=document.getElementById('api-input').value.trim();
+  if(!v){alert('Please enter your API key.');return;}
+  localStorage.setItem('fs_api_key',v);
+  document.getElementById('key-saved').classList.add('show');
+  setTimeout(()=>document.getElementById('key-saved').classList.remove('show'),3000);
+}
+function getKey(){return localStorage.getItem('fs_api_key')||'';}
 
+// Pre-fill if saved
+window.addEventListener('DOMContentLoaded',()=>{
+  const k=getKey();
+  if(k){
+    document.getElementById('api-input').value=k;
+    document.getElementById('key-saved').classList.add('show');
+    setTimeout(()=>document.getElementById('key-saved').classList.remove('show'),2000);
+  }
+});
+
+// ── Drag/drop ──
 function doDrag(e){e.preventDefault();document.getElementById('dz').classList.add('drag-over');}
 function doDragLeave(){document.getElementById('dz').classList.remove('drag-over');}
 function doDrop(e){e.preventDefault();doDragLeave();const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))go(f);}
 function onFile(e){const f=e.target.files[0];if(f)go(f);}
 
+let cropDataURL=null;
+
 function go(file){
+  const k=getKey();
+  if(!k){
+    showErr('Please enter and save your Anthropic API key first.');
+    return;
+  }
   const r=new FileReader();
   r.onload=e=>{
-    imgDataURL=e.target.result;
-    document.getElementById('load-thumb').src=imgDataURL;
+    document.getElementById('load-thumb').src=e.target.result;
     show('loading');
     animSteps();
-    pipeline(imgDataURL);
+    pipeline(e.target.result);
   };
   r.readAsDataURL(file);
 }
 
 function show(s){
-  ['upload-section','loading-section','result-section'].forEach(id=>{
-    document.getElementById(id).style.display='none';
-  });
+  ['upload-section','loading-section','result-section'].forEach(id=>document.getElementById(id).style.display='none');
   document.getElementById('face-strip').style.display='none';
   document.getElementById('err-box').style.display='none';
   if(s==='upload') document.getElementById('upload-section').style.display='block';
@@ -246,12 +286,18 @@ function show(s){
     document.getElementById('result-section').style.display='block';
   }
 }
+function showErr(msg){
+  show('upload');
+  const b=document.getElementById('err-box');
+  b.style.display='block';
+  b.textContent='⚠ '+msg;
+}
 
 const MSGS=[
-  ['Preparing your image...','Resizing and normalising for analysis'],
-  ['Reading skin tone & texture...','Detecting Fitzpatrick scale and undertone'],
-  ['Deep facial geometry analysis...','Mapping face shape, features and proportions'],
-  ['Generating style recommendations...','Matching hair, glasses and makeup to your face']
+  ['Preparing your image...','Resizing and normalising'],
+  ['Reading skin tone & texture...','Detecting Fitzpatrick scale'],
+  ['Deep facial geometry analysis...','Mapping shape and proportions'],
+  ['Generating style recommendations...','Matching hair, glasses and makeup']
 ];
 let stepIv;
 function animSteps(){
@@ -259,33 +305,19 @@ function animSteps(){
   ['s1','s2','s3','s4'].forEach(n=>document.getElementById(n).classList.remove('on'));
   document.getElementById('s1').classList.add('on');
   setMsg(MSGS[0]);
-  stepIv=setInterval(()=>{
-    i++;
-    if(i<4){document.getElementById('s'+(i+1)).classList.add('on');setMsg(MSGS[i]);}
-  },3000);
+  stepIv=setInterval(()=>{i++;if(i<4){document.getElementById('s'+(i+1)).classList.add('on');setMsg(MSGS[i]);}},3000);
 }
-function setMsg([m,s]){
-  document.getElementById('load-msg').textContent=m;
-  document.getElementById('load-sub').textContent=s;
-}
+function setMsg([m,s]){document.getElementById('load-msg').textContent=m;document.getElementById('load-sub').textContent=s;}
 function stopAnim(){clearInterval(stepIv);}
 
-// Smart crop: centre-weighted crop to largest square, slightly upper biased (faces tend to be in upper-centre of photos)
-function smartCrop(imgEl){
-  const W=imgEl.naturalWidth, H=imgEl.naturalHeight;
-  const wc=document.getElementById('work-canvas');
-  wc.width=W; wc.height=H;
-  const ctx=wc.getContext('2d');
-  ctx.drawImage(imgEl,0,0);
-
-  // Crop to square focused on upper-centre (where face usually is in portrait/selfie)
+function smartCrop(img){
+  const W=img.naturalWidth,H=img.naturalHeight;
   const size=Math.min(W,H);
-  const cx=Math.floor((W-size)/2);        // horizontally centred
-  const cy=Math.floor((H-size)*0.25);     // 25% from top (upper bias)
-
+  const cx=Math.floor((W-size)/2);
+  const cy=Math.floor((H-size)*0.2);
   const fc=document.createElement('canvas');
-  fc.width=400; fc.height=400;
-  fc.getContext('2d').drawImage(imgEl, cx, cy, size, size, 0, 0, 400, 400);
+  fc.width=400;fc.height=400;
+  fc.getContext('2d').drawImage(img,cx,cy,size,size,0,0,400,400);
   return fc;
 }
 
@@ -293,120 +325,60 @@ async function pipeline(dataURL){
   try{
     const img=new Image();
     img.src=dataURL;
-    await new Promise(r=>img.onload=r);
+    await new Promise(r=>{img.onload=r;img.onerror=()=>r();});
 
-    // Determine if likely a full-body/wide shot vs close-up
-    const ratio=img.naturalWidth/img.naturalHeight;
-    const isWide=ratio>1.2 || (img.naturalWidth>1200&&img.naturalHeight>1200);
-
+    const W=img.naturalWidth,H=img.naturalHeight;
+    const isFullShot=(W>H*1.1)||(H>W*1.4&&Math.max(W,H)>800);
     let fc;
-    if(isWide || img.naturalHeight>img.naturalWidth*1.5 || Math.min(img.naturalWidth,img.naturalHeight)>600){
+    if(isFullShot){
       fc=smartCrop(img);
       document.getElementById('strip-title').textContent='Face region extracted';
-      document.getElementById('strip-sub').textContent='Upper-centre crop zoomed for analysis';
+      document.getElementById('strip-sub').textContent='Upper-centre crop zoomed in';
     } else {
-      // Already close-up, just normalise
       fc=document.createElement('canvas');
-      fc.width=400; fc.height=400;
-      fc.getContext('2d').drawImage(img,0,0,img.naturalWidth,img.naturalHeight,0,0,400,400);
+      fc.width=400;fc.height=400;
+      fc.getContext('2d').drawImage(img,0,0,W,H,0,0,400,400);
       document.getElementById('strip-title').textContent='Photo ready';
-      document.getElementById('strip-sub').textContent='Close-up detected — using full image';
+      document.getElementById('strip-sub').textContent='Close-up — using full image';
     }
 
     cropDataURL=fc.toDataURL('image/jpeg',0.92);
 
-    // Draw face strip canvas
     const fc2=document.getElementById('face-canvas');
-    fc2.style.display='block';
-    fc2.width=90; fc2.height=90;
+    fc2.width=90;fc2.height=90;
     fc2.getContext('2d').drawImage(fc,0,0,90,90);
 
-    const base64=cropDataURL.split(',')[1];
-    const result=await callClaude(base64,'image/jpeg');
+    const b64=cropDataURL.split(',')[1];
+    const result=await callClaude(b64,'image/jpeg');
     stopAnim();
     render(result);
-  } catch(err){
+  }catch(err){
     stopAnim();
-    show('upload');
-    const b=document.getElementById('err-box');
-    b.style.display='block';
-    b.textContent='⚠ '+(err.message||'Analysis failed. Please try a clearer photo.');
+    showErr(err.message||'Analysis failed. Please try a clearer photo.');
   }
 }
 
-async function callClaude(base64, mtype){
-  const sys=`You are an expert AI facial analyst and personal stylist.
-Analyse the face image deeply. Return ONLY valid JSON, no markdown fences, no extra text.
-
-{
-  "faceShape": "Oval",
-  "faceShapeConfidence": 87,
-  "faceShapeDescription": "2-3 sentence description of shape, proportions, geometry.",
-  "faceSymmetry": "High",
-  "jawline": "Defined",
-  "foreheadWidth": "Medium",
-  "cheekbones": "Prominent",
-  "chinShape": "Pointed",
-  "eyeShape": "Almond",
-  "eyeSpacing": "Average",
-  "noseShape": "Straight",
-  "lipShape": "Full",
-  "skinToneHex": "#C68B5E",
-  "skinToneName": "Warm Medium Brown",
-  "fitzpatrickScale": "Type III",
-  "undertone": "Warm",
-  "skinTexture": "Smooth",
-  "poreVisibility": "Low",
-  "skinConcerns": ["mild hyperpigmentation"],
-  "molesOrMarks": ["small mole left cheek"],
-  "darkCircles": "Mild",
-  "featureScores": {"symmetry":78,"skinClarity":82,"jawDefinition":65,"cheekboneProminence":70,"overallHarmony":80},
-  "hairStyles": [
-    {"name":"Layered curtain bangs","reason":"Softens jaw, adds crown volume","suitability":"Best"},
-    {"name":"Textured lob","reason":"Elongates and balances proportions","suitability":"Great"},
-    {"name":"Voluminous waves","reason":"Adds softness and movement","suitability":"Good"},
-    {"name":"Sleek centre-part straight","reason":"Over-emphasises jaw width","suitability":"Avoid"}
-  ],
-  "hairColors": [
-    {"name":"Warm caramel highlights","reason":"Complements warm undertone","suitability":"Best"},
-    {"name":"Honey blonde balayage","reason":"Brightens complexion","suitability":"Great"},
-    {"name":"Rich auburn","reason":"Adds warmth and contrast","suitability":"Good"},
-    {"name":"Ash platinum","reason":"Clashes with warm undertone","suitability":"Avoid"}
-  ],
-  "glasses": [
-    {"name":"Round wire frames","reason":"Contrasts angles, adds softness","suitability":"Best"},
-    {"name":"Oval thin frames","reason":"Classic balance","suitability":"Great"},
-    {"name":"Aviator","reason":"Adds top width to balance shape","suitability":"Good"},
-    {"name":"Boxy square frames","reason":"Repeats jaw angularity","suitability":"Avoid"}
-  ],
-  "makeup": [
-    {"style":"Contouring","tip":"Contour temples and jaw to sculpt."},
-    {"style":"Blush","tip":"Apply diagonally toward temples to lift."},
-    {"style":"Eyes","tip":"Cat-eye liner for upswept elongation."},
-    {"style":"Lips","tip":"Bold lip centres focus, balances jaw."},
-    {"style":"Highlight","tip":"Bridge and cupid's bow to centralise."}
-  ],
-  "stylePersonality": "One sentence style archetype for this face.",
-  "overallNotes": "2-3 sentence summary of standout features and core styling philosophy."
-}`;
+async function callClaude(b64,mtype){
+  const key=getKey();
+  const sys=`You are an expert AI facial analyst and personal stylist. Analyse the face image deeply.
+Return ONLY valid JSON, no markdown, no extra text. Use exactly this structure:
+{"faceShape":"Oval","faceShapeConfidence":87,"faceShapeDescription":"2-3 sentences about shape and proportions.","faceSymmetry":"High","jawline":"Defined","foreheadWidth":"Medium","cheekbones":"Prominent","chinShape":"Pointed","eyeShape":"Almond","eyeSpacing":"Average","noseShape":"Straight","lipShape":"Full","skinToneHex":"#C68B5E","skinToneName":"Warm Medium Brown","fitzpatrickScale":"Type III","undertone":"Warm","skinTexture":"Smooth","poreVisibility":"Low","skinConcerns":["mild hyperpigmentation"],"molesOrMarks":["small mole left cheek"],"darkCircles":"Mild","featureScores":{"symmetry":78,"skinClarity":82,"jawDefinition":65,"cheekboneProminence":70,"overallHarmony":80},"hairStyles":[{"name":"Layered curtain bangs","reason":"Softens jaw","suitability":"Best"},{"name":"Textured lob","reason":"Elongates face","suitability":"Great"},{"name":"Voluminous waves","reason":"Adds softness","suitability":"Good"},{"name":"Sleek straight","reason":"Emphasises jaw","suitability":"Avoid"}],"hairColors":[{"name":"Warm caramel highlights","reason":"Complements undertone","suitability":"Best"},{"name":"Honey blonde balayage","reason":"Brightens complexion","suitability":"Great"},{"name":"Rich auburn","reason":"Adds depth","suitability":"Good"},{"name":"Ash platinum","reason":"Clashes with undertone","suitability":"Avoid"}],"glasses":[{"name":"Round wire frames","reason":"Softens angles","suitability":"Best"},{"name":"Oval thin frames","reason":"Classic balance","suitability":"Great"},{"name":"Aviator","reason":"Widens top","suitability":"Good"},{"name":"Boxy square","reason":"Repeats angularity","suitability":"Avoid"}],"makeup":[{"style":"Contouring","tip":"Sculpt temples and jaw."},{"style":"Blush","tip":"Diagonal sweep toward temples."},{"style":"Eyes","tip":"Cat-eye for upswept lift."},{"style":"Lips","tip":"Bold lip centres focus."},{"style":"Highlight","tip":"Bridge and cupid's bow."}],"stylePersonality":"One sentence archetype.","overallNotes":"2-3 sentences on standout features and styling philosophy."}`;
 
   const resp=await fetch('https://api.anthropic.com/v1/messages',{
     method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({
-      model:'claude-sonnet-4-6',
-      max_tokens:1000,
-      system:sys,
-      messages:[{role:'user',content:[
-        {type:'image',source:{type:'base64',media_type:mtype,data:base64}},
-        {type:'text',text:'Analyse this face and return the full JSON.'}
-      ]}]
-    })
+    headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-request-header':'true'},
+    body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1500,system:sys,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mtype,data:b64}},{type:'text',text:'Analyse this face and return the full JSON.'}]}]})
   });
+  if(!resp.ok){
+    const e=await resp.json().catch(()=>({}));
+    throw new Error(e.error?.message||'API error '+resp.status+'. Check your API key.');
+  }
   const data=await resp.json();
-  if(data.error) throw new Error(data.error.message);
   const raw=(data.content||[]).map(b=>b.text||'').join('');
-  return JSON.parse(raw.replace(/```json|```/g,'').trim());
+  const cleaned=raw.replace(/```json|```/g,'').trim();
+  const start=cleaned.indexOf('{');
+  const end=cleaned.lastIndexOf('}');
+  return JSON.parse(cleaned.slice(start,end+1));
 }
 
 function badge(s){
@@ -416,90 +388,36 @@ function badge(s){
 
 function render(d){
   show('result');
-
-  // Result header image
   const rc=document.getElementById('res-img');
-  rc.style.display='block';
-  rc.width=80; rc.height=80;
+  rc.width=80;rc.height=80;
   const img=new Image();
   img.src=cropDataURL;
   img.onload=()=>rc.getContext('2d').drawImage(img,0,0,80,80);
 
   document.getElementById('rh-shape').textContent=(d.faceShape||'—')+' face · '+(d.faceShapeConfidence||'—')+'% confidence';
   document.getElementById('rh-meta').textContent=(d.fitzpatrickScale||'')+' · '+(d.undertone||'')+' undertone · '+(d.skinToneName||'');
-  document.getElementById('rh-tags').innerHTML=[
-    d.faceSymmetry+' symmetry',d.jawline+' jaw',
-    d.cheekbones+' cheekbones',d.skinTexture+' skin'
-  ].map(t=>`<span class="tag">${t}</span>`).join('');
+  document.getElementById('rh-tags').innerHTML=[d.faceSymmetry+' symmetry',d.jawline+' jaw',d.cheekbones+' cheekbones',d.skinTexture+' skin'].map(t=>`<span class="tag">${t}</span>`).join('');
 
-  // Face detail
-  document.getElementById('r-face').innerHTML=`
-    <p style="font-size:13px;color:var(--text2);margin-bottom:.75rem;line-height:1.6;">${d.faceShapeDescription||''}</p>
-    <ul class="dl">
-      <li><span class="dk">Jawline</span><span class="dv">${d.jawline}</span></li>
-      <li><span class="dk">Forehead</span><span class="dv">${d.foreheadWidth}</span></li>
-      <li><span class="dk">Cheekbones</span><span class="dv">${d.cheekbones}</span></li>
-      <li><span class="dk">Chin</span><span class="dv">${d.chinShape}</span></li>
-      <li><span class="dk">Eyes</span><span class="dv">${d.eyeShape} · ${d.eyeSpacing}</span></li>
-      <li><span class="dk">Nose</span><span class="dv">${d.noseShape}</span></li>
-      <li><span class="dk">Lips</span><span class="dv">${d.lipShape}</span></li>
-    </ul>`;
+  document.getElementById('r-face').innerHTML=`<p style="font-size:13px;color:var(--text2);margin-bottom:.75rem;line-height:1.6;">${d.faceShapeDescription||''}</p><ul class="dl"><li><span class="dk">Jawline</span><span class="dv">${d.jawline}</span></li><li><span class="dk">Forehead</span><span class="dv">${d.foreheadWidth}</span></li><li><span class="dk">Cheekbones</span><span class="dv">${d.cheekbones}</span></li><li><span class="dk">Chin</span><span class="dv">${d.chinShape}</span></li><li><span class="dk">Eyes</span><span class="dv">${d.eyeShape} · ${d.eyeSpacing}</span></li><li><span class="dk">Nose</span><span class="dv">${d.noseShape}</span></li><li><span class="dk">Lips</span><span class="dv">${d.lipShape}</span></li></ul>`;
 
-  // Skin
-  document.getElementById('r-skin').innerHTML=`
-    <div class="sw-row">
-      <div class="swatch" style="background:${d.skinToneHex||'#c68b5e'};"></div>
-      <div><div class="sw-name">${d.skinToneName}</div><div class="sw-meta">${d.fitzpatrickScale} · ${d.skinToneHex}</div></div>
-    </div>
-    <ul class="dl">
-      <li><span class="dk">Undertone</span><span class="dv">${d.undertone}</span></li>
-      <li><span class="dk">Texture</span><span class="dv">${d.skinTexture}</span></li>
-      <li><span class="dk">Pores</span><span class="dv">${d.poreVisibility}</span></li>
-      <li><span class="dk">Dark circles</span><span class="dv">${d.darkCircles}</span></li>
-    </ul>`;
+  document.getElementById('r-skin').innerHTML=`<div class="sw-row"><div class="swatch" style="background:${d.skinToneHex||'#c68b5e'};"></div><div><div class="sw-name">${d.skinToneName}</div><div class="sw-meta">${d.fitzpatrickScale} · ${d.skinToneHex}</div></div></div><ul class="dl"><li><span class="dk">Undertone</span><span class="dv">${d.undertone}</span></li><li><span class="dk">Texture</span><span class="dv">${d.skinTexture}</span></li><li><span class="dk">Pores</span><span class="dv">${d.poreVisibility}</span></li><li><span class="dk">Dark circles</span><span class="dv">${d.darkCircles}</span></li></ul>`;
 
-  // Scores
-  if(d.featureScores){
-    document.getElementById('r-scores').innerHTML=Object.entries(d.featureScores).map(([k,v])=>`
-      <div class="sc-item">
-        <div class="sc-top">
-          <span class="sc-lbl">${k.replace(/([A-Z])/g,' $1').replace(/^\w/,c=>c.toUpperCase())}</span>
-          <span class="sc-num">${Math.round(v)}</span>
-        </div>
-        <div class="bar-bg"><div class="bar-fill" style="width:${Math.round(v)}%"></div></div>
-      </div>`).join('');
-  }
+  if(d.featureScores){document.getElementById('r-scores').innerHTML=Object.entries(d.featureScores).map(([k,v])=>`<div class="sc-item"><div class="sc-top"><span class="sc-lbl">${k.replace(/([A-Z])/g,' $1').replace(/^\w/,c=>c.toUpperCase())}</span><span class="sc-num">${Math.round(v)}</span></div><div class="bar-bg"><div class="bar-fill" style="width:${Math.round(v)}%"></div></div></div>`).join('');}
 
-  // Marks
   const cc=(d.skinConcerns||[]).map(c=>`<span class="concern c-warn">${c}</span>`).join('');
   const mm=(d.molesOrMarks||[]).map(m=>`<span class="concern c-mark">● ${m}</span>`).join('');
-  document.getElementById('r-marks').innerHTML=
-    (cc?`<p style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Skin concerns</p><div style="margin-bottom:10px;">${cc}</div>`:'')+
-    (mm?`<p style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Moles &amp; marks</p><div>${mm}</div>`:
-    (!cc?`<p style="font-size:13px;color:var(--text2);">No significant marks detected.</p>`:''));
+  document.getElementById('r-marks').innerHTML=(cc?`<p style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Skin concerns</p><div style="margin-bottom:10px;">${cc}</div>`:'')+( mm?`<p style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Moles &amp; marks</p><div>${mm}</div>`:(!cc?`<p style="font-size:13px;color:var(--text2);">No significant marks detected.</p>`:''));
 
-  // Rec helper
-  const recs=(items,id)=>{
-    document.getElementById(id).innerHTML=(items||[]).map(it=>`
-      <div class="rec-item">
-        <div class="rec-top"><span class="rec-name">${it.name||it.style}</span>${it.suitability?badge(it.suitability):''}</div>
-        <p class="rec-reason">${it.reason||it.tip}</p>
-      </div>`).join('');
-  };
+  const recs=(items,id)=>{document.getElementById(id).innerHTML=(items||[]).map(it=>`<div class="rec-item"><div class="rec-top"><span class="rec-name">${it.name||it.style}</span>${it.suitability?badge(it.suitability):''}</div><p class="rec-reason">${it.reason||it.tip}</p></div>`).join('');};
   recs(d.hairStyles,'r-hair');
   recs(d.hairColors,'r-hcolor');
   recs(d.glasses,'r-glasses');
-
-  document.getElementById('r-makeup').innerHTML=(d.makeup||[]).map(m=>`
-    <div class="mk-item"><p class="mk-style">${m.style}</p><p class="mk-tip">${m.tip}</p></div>`).join('');
-
-  document.getElementById('r-pers').innerHTML=`
-    <div class="pers-box"><p>${d.stylePersonality||''}</p></div>
-    <div class="notes"><p>${d.overallNotes||''}</p></div>`;
+  document.getElementById('r-makeup').innerHTML=(d.makeup||[]).map(m=>`<div class="mk-item"><p class="mk-style">${m.style}</p><p class="mk-tip">${m.tip}</p></div>`).join('');
+  document.getElementById('r-pers').innerHTML=`<div class="pers-box"><p>${d.stylePersonality||''}</p></div><div class="notes"><p>${d.overallNotes||''}</p></div>`;
 }
 
 function resetAll(){
-  imgDataURL=null; cropDataURL=null;
+  cropDataURL=null;
   document.getElementById('fi').value='';
   ['s1','s2','s3','s4'].forEach(n=>document.getElementById(n).classList.remove('on'));
   document.getElementById('s1').classList.add('on');
