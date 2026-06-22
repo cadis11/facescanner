@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Face Scanner — AI Deep Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0D0B0F;
+    --surface: #141118;
+    --surface2: #1C1826;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #F0EBF8;
+    --text2: #9E96B0;
+    --text3: #5E576E;
+    --accent: #C084FC;
+    --accent2: #A855F7;
+    --accent-dim: rgba(192,132,252,0.12);
+    --gold: #E4BB6D;
+    --teal: #5EEAD4;
+    --coral: #F87171;
+    --green: #86EFAC;
+    --r: 12px;
+    --r-sm: 8px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 1.5rem 2rem;
+    border-bottom: 0.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+  }
+  .logo-dot {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #7C3AED);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+  header p { font-size: 12px; color: var(--text3); margin-top: 1px; }
+
+  /* ── Layout ── */
+  .container { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* ── Upload ── */
+  #upload-section { text-align: center; }
+  .drop-zone {
+    border: 1.5px dashed var(--border2);
+    border-radius: var(--r);
+    padding: 3rem 2rem;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+    background: var(--surface);
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    background: var(--surface2);
+    border-color: var(--accent);
+  }
+  .drop-zone input { display: none; }
+  .upload-icon {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: var(--accent-dim);
+    border: 1px solid rgba(192,132,252,0.3);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.25rem;
+    font-size: 28px;
+  }
+  .drop-zone h2 {
+    font-size: 17px; font-weight: 500; margin-bottom: 0.4rem;
+    color: var(--text);
+  }
+  .drop-zone p { font-size: 13px; color: var(--text2); margin-bottom: 1.5rem; }
+  .pill-hint {
+    display: inline-block; font-size: 11px; padding: 3px 10px;
+    border: 0.5px solid var(--border2); border-radius: 99px;
+    color: var(--text3); margin: 0 3px;
+  }
+  .btn-primary {
+    background: var(--accent2); color: #fff;
+    border: none; border-radius: var(--r-sm);
+    padding: 10px 28px; font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: opacity 0.15s, transform 0.1s;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-ghost {
+    background: transparent; color: var(--text2);
+    border: 0.5px solid var(--border2); border-radius: var(--r-sm);
+    padding: 8px 20px; font-size: 13px; font-weight: 400;
+    cursor: pointer; transition: background 0.15s;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-ghost:hover { background: var(--surface2); }
+
+  /* ── Loading ── */
+  #loading-section {
+    display: none; text-align: center; padding: 3rem 0;
+  }
+  .loading-ring {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    animation: spin 1s linear infinite;
+    margin: 0 auto 1.25rem;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loading-msg { font-size: 15px; font-weight: 500; margin-bottom: 0.4rem; }
+  #loading-sub { font-size: 13px; color: var(--text2); }
+  .step-row {
+    display: flex; justify-content: center; gap: 6px;
+    align-items: center; margin-top: 1.25rem;
+  }
+  .step-node {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; color: var(--text3);
+  }
+  .step-node .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--border2); transition: background 0.3s;
+  }
+  .step-node.active .dot { background: var(--accent); }
+  .step-node.active { color: var(--text2); }
+  .step-sep { width: 16px; height: 0.5px; background: var(--border); }
+
+  #preview-thumb {
+    width: 100px; height: 100px; object-fit: cover;
+    border-radius: 50%; border: 2px solid var(--border2);
+    margin: 1.5rem auto 0; display: block;
+  }
+
+  /* ── Face preview strip ── */
+  #face-strip {
+    display: none; margin-bottom: 2rem;
+  }
+  .face-strip-inner {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--r);
+    padding: 1rem 1.25rem;
+    display: flex; align-items: center; gap: 1.25rem;
+  }
+  #face-crop-canvas {
+    width: 100px; height: 100px;
+    border-radius: var(--r-sm);
+    object-fit: cover;
+    border: 1.5px solid var(--accent);
+    flex-shrink: 0;
+  }
+  .face-meta h3 { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+  .face-meta p { font-size: 12px; color: var(--text2); }
+
+  /* ── Results ── */
+  #result-section { display: none; }
+
+  .result-header {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--r);
+    padding: 1.25rem;
+    display: flex; gap: 1.25rem; align-items: flex-start;
+    margin-bottom: 1rem;
+  }
+  #result-face-img {
+    width: 80px; height: 80px;
+    border-radius: var(--r-sm); object-fit: cover;
+    border: 1.5px solid var(--accent);
+    flex-shrink: 0;
+  }
+  .result-headline h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; font-weight: 500; margin-bottom: 3px;
+  }
+  .result-headline p { font-size: 13px; color: var(--text2); margin-bottom: 8px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag {
+    font-size: 11px; padding: 3px 9px; border-radius: 99px;
+    background: var(--surface2); border: 0.5px solid var(--border2);
+    color: var(--text2);
+  }
+
+  .section { margin-bottom: 1rem; }
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--r);
+    padding: 1.25rem;
+  }
+  .card-title {
+    font-size: 10px; font-weight: 500; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--text3); margin-bottom: 1rem;
+  }
+
+  /* grid */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+
+  /* detail list */
+  .dlist { list-style: none; }
+  .dlist li {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 7px 0; border-bottom: 0.5px solid var(--border);
+    font-size: 13px;
+  }
+  .dlist li:last-child { border-bottom: none; }
+  .dk { color: var(--text2); flex-shrink: 0; padding-right: 8px; }
+  .dv { color: var(--text); font-weight: 500; text-align: right; }
+
+  /* score bars */
+  .score-item { margin-bottom: 10px; }
+  .score-item:last-child { margin-bottom: 0; }
+  .score-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .score-lbl { color: var(--text2); }
+  .score-num { font-weight: 500; color: var(--text); }
+  .bar-bg { height: 5px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; background: var(--accent); }
+
+  /* skin swatch */
+  .swatch-row { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; }
+  .swatch {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 2px solid var(--border2); flex-shrink: 0;
+  }
+  .swatch-info .name { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+  .swatch-info .meta { font-size: 12px; color: var(--text2); }
+
+  /* concern tags */
+  .concern { font-size: 12px; padding: 4px 10px; border-radius: 99px; margin: 3px; display: inline-block; }
+  .concern-warn { background: rgba(251,191,36,0.12); border: 0.5px solid rgba(251,191,36,0.3); color: #FCD34D; }
+  .concern-info { background: rgba(94,234,212,0.1); border: 0.5px solid rgba(94,234,212,0.25); color: var(--teal); }
+  .concern-mark { background: rgba(248,113,113,0.1); border: 0.5px solid rgba(248,113,113,0.25); color: var(--coral); }
+
+  /* rec items */
+  .rec-item {
+    padding: 10px 0; border-bottom: 0.5px solid var(--border);
+  }
+  .rec-item:last-child { border-bottom: none; }
+  .rec-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .rec-name { font-size: 14px; font-weight: 500; }
+  .badge {
+    font-size: 11px; padding: 2px 9px; border-radius: 99px; font-weight: 500;
+  }
+  .badge-best { background: rgba(192,132,252,0.15); color: var(--accent); border: 0.5px solid rgba(192,132,252,0.3); }
+  .badge-great { background: rgba(94,234,212,0.1); color: var(--teal); border: 0.5px solid rgba(94,234,212,0.25); }
+  .badge-good { background: rgba(134,239,172,0.1); color: var(--green); border: 0.5px solid rgba(134,239,172,0.25); }
+  .badge-avoid { background: rgba(248,113,113,0.1); color: var(--coral); border: 0.5px solid rgba(248,113,113,0.25); }
+  .rec-reason { font-size: 12px; color: var(--text2); }
+
+  /* makeup */
+  .makeup-item { padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+  .makeup-item:last-child { border-bottom: none; }
+  .makeup-style { font-size: 13px; font-weight: 500; margin-bottom: 3px; color: var(--gold); }
+  .makeup-tip { font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+  /* personality */
+  .personality-box {
+    background: var(--accent-dim);
+    border: 0.5px solid rgba(192,132,252,0.2);
+    border-radius: var(--r-sm);
+    padding: 1rem 1.25rem;
+    margin-bottom: 0.75rem;
+  }
+  .personality-box p { font-size: 14px; font-weight: 500; color: var(--accent); line-height: 1.5; }
+  .notes-box p { font-size: 13px; color: var(--text2); line-height: 1.6; }
+
+  /* error */
+  #error-box {
+    display: none;
+    background: rgba(248,113,113,0.08);
+    border: 0.5px solid rgba(248,113,113,0.3);
+    border-radius: var(--r-sm);
+    padding: 0.75rem 1rem;
+    font-size: 13px; color: var(--coral);
+    margin-top: 1rem;
+  }
+
+  /* reset btn row */
+  .reset-row { text-align: center; margin-top: 2rem; }
+
+  canvas { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-dot">🔬</div>
+  <div>
+    <h1>Face Scanner</h1>
+    <p>AI-powered deep facial analysis &amp; style recommendations</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Upload -->
+  <div id="upload-section">
+    <div class="drop-zone" id="drop-zone"
+      onclick="document.getElementById('file-input').click()"
+      ondragover="handleDrag(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+      <input type="file" id="file-input" accept="image/*" onchange="handleFile(event)">
+      <div class="upload-icon">📷</div>
+      <h2>Upload your photo</h2>
+      <p>Full photo or close-up — AI will auto-detect and zoom your face<br>
+        <span style="font-size:12px;color:var(--text3);">Best results with a well-lit, front-facing shot</span>
+      </p>
+      <div style="margin-bottom:1.5rem;">
+        <span class="pill-hint">JPG</span>
+        <span class="pill-hint">PNG</span>
+        <span class="pill-hint">WEBP</span>
+      </div>
+      <button class="btn-primary" onclick="event.stopPropagation();" 
+        onmousedown="document.getElementById('file-input').click()">Choose photo</button>
+    </div>
+    <div id="error-box"></div>
+  </div>
+
+  <!-- Loading -->
+  <div id="loading-section">
+    <img id="preview-thumb" src="" alt="Preview">
+    <div class="loading-ring"></div>
+    <p id="loading-msg">Detecting face...</p>
+    <p id="loading-sub">Please wait while AI analyses your photo</p>
+    <div class="step-row">
+      <div class="step-node active" id="s1"><div class="dot"></div><span>Face detect</span></div>
+      <div class="step-sep"></div>
+      <div class="step-node" id="s2"><div class="dot"></div><span>Skin read</span></div>
+      <div class="step-sep"></div>
+      <div class="step-node" id="s3"><div class="dot"></div><span>Analysis</span></div>
+      <div class="step-sep"></div>
+      <div class="step-node" id="s4"><div class="dot"></div><span>Style match</span></div>
+    </div>
+  </div>
+
+  <!-- Face strip (shown after detection before full results) -->
+  <div id="face-strip">
+    <div class="face-strip-inner">
+      <canvas id="face-crop-canvas"></canvas>
+      <div class="face-meta">
+        <h3 id="face-strip-title">Face detected</h3>
+        <p id="face-strip-sub">Cropped and zoomed from your photo</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="result-section">
+
+    <div class="result-header">
+      <canvas id="result-face-img" style="width:80px;height:80px;border-radius:8px;object-fit:cover;border:1.5px solid var(--accent);flex-shrink:0;"></canvas>
+      <div class="result-headline">
+        <h2 id="rh-shape">—</h2>
+        <p id="rh-meta">—</p>
+        <div class="tag-row" id="rh-tags"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+
+      <div class="section">
+        <div class="card">
+          <p class="card-title">Face shape analysis</p>
+          <div id="r-face-detail"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="card">
+          <p class="card-title">Skin tone</p>
+          <div id="r-skin-tone"></div>
+          <ul class="dlist" id="r-skin-list"></ul>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="section">
+      <div class="card">
+        <p class="card-title">Feature scores</p>
+        <div id="r-scores"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="card">
+        <p class="card-title">Skin details — marks, spots &amp; concerns</p>
+        <div id="r-skin-marks"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+
+      <div class="section">
+        <div class="card">
+          <p class="card-title">Hairstyle recommendations</p>
+          <div id="r-hair"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="card">
+          <p class="card-title">Hair colour recommendations</p>
+          <div id="r-haircolor"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="grid2">
+
+      <div class="section">
+        <div class="card">
+          <p class="card-title">Eyeglasses</p>
+          <div id="r-glasses"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="card">
+          <p class="card-title">Makeup style</p>
+          <div id="r-makeup"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="section">
+      <div class="card">
+        <p class="card-title">Style personality &amp; overall notes</p>
+        <div id="r-personality"></div>
+      </div>
+    </div>
+
+    <div class="reset-row">
+      <button class="btn-ghost" onclick="resetAll()">↺ &nbsp;Analyse another photo</button>
+    </div>
+  </div>
+
+</div><!-- container -->
+
+<!-- hidden working canvas -->
+<canvas id="work-canvas"></canvas>
+
+<script>
+// ── State ──
+let uploadedDataURL = null;
+let faceCanvas = null;  // cropped face canvas
+
+// ── Drag/drop ──
+function handleDrag(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.add('drag-over');
+}
+function handleDragLeave() {
+  document.getElementById('drop-zone').classList.remove('drag-over');
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) processFile(file);
+}
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+}
+
+function processFile(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    uploadedDataURL = e.target.result;
+    document.getElementById('preview-thumb').src = uploadedDataURL;
+    showSection('loading');
+    animateSteps();
+    startPipeline(uploadedDataURL);
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── Section toggling ──
+function showSection(name) {
+  ['upload-section','loading-section','result-section'].forEach(id => {
+    document.getElementById(id).style.display = 'none';
+  });
+  document.getElementById('face-strip').style.display = 'none';
+  document.getElementById('error-box').style.display = 'none';
+  if (name === 'upload') document.getElementById('upload-section').style.display = 'block';
+  else if (name === 'loading') document.getElementById('loading-section').style.display = 'block';
+  else if (name === 'result') {
+    document.getElementById('face-strip').style.display = 'block';
+    document.getElementById('result-section').style.display = 'block';
+  }
+}
+
+// ── Step animation ──
+const stepMsgs = [
+  ['Detecting face in photo...', 'Locating and cropping your face'],
+  ['Reading skin tone & texture...', 'Analysing Fitzpatrick scale and undertone'],
+  ['Deep facial analysis...', 'Mapping geometry, features & marks'],
+  ['Generating style recommendations...', 'Matching hair, glasses & makeup to your face']
+];
+let stepTimer;
+function animateSteps() {
+  let i = 0;
+  const nodes = ['s1','s2','s3','s4'];
+  nodes.forEach(n => document.getElementById(n).classList.remove('active'));
+  document.getElementById(nodes[0]).classList.add('active');
+  setLoadMsg(stepMsgs[0]);
+  stepTimer = setInterval(() => {
+    i++;
+    if (i < nodes.length) {
+      document.getElementById(nodes[i]).classList.add('active');
+      setLoadMsg(stepMsgs[i]);
+    }
+  }, 3000);
+}
+function setLoadMsg([msg, sub]) {
+  document.getElementById('loading-msg').textContent = msg;
+  document.getElementById('loading-sub').textContent = sub;
+}
+function stopStepAnim() { clearInterval(stepTimer); }
+
+// ── Face detection & crop ──
+const MODEL_URL = 'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/weights';
+let modelsLoaded = false;
+
+async function loadModels() {
+  if (modelsLoaded) return;
+  await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+  await faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL);
+  modelsLoaded = true;
+}
+
+async function detectAndCropFace(dataURL) {
+  await loadModels();
+
+  const img = new Image();
+  img.src = dataURL;
+  await new Promise(r => img.onload = r);
+
+  const detection = await faceapi
+    .detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ scoreThreshold: 0.35 }))
+    .withFaceLandmarks(true);
+
+  const workCanvas = document.getElementById('work-canvas');
+  const ctx = workCanvas.getContext('2d');
+  workCanvas.width = img.naturalWidth;
+  workCanvas.height = img.naturalHeight;
+  ctx.drawImage(img, 0, 0);
+
+  let cropDataURL;
+
+  if (detection) {
+    const { x, y, width, height } = detection.detection.box;
+    // Add generous padding around face
+    const pad = Math.max(width, height) * 0.45;
+    const cx = Math.max(0, x - pad);
+    const cy = Math.max(0, y - pad * 1.1);
+    const cw = Math.min(img.naturalWidth - cx, width + pad * 2);
+    const ch = Math.min(img.naturalHeight - cy, height + pad * 2.2);
+
+    const cropCanvas = document.createElement('canvas');
+    cropCanvas.width = 400;
+    cropCanvas.height = 400;
+    const cropCtx = cropCanvas.getContext('2d');
+    cropCtx.drawImage(img, cx, cy, cw, ch, 0, 0, 400, 400);
+    cropDataURL = cropCanvas.toDataURL('image/jpeg', 0.92);
+    faceCanvas = cropCanvas;
+
+    // Draw box on main canvas for reference
+    ctx.strokeStyle = '#C084FC';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x, y, width, height);
+  } else {
+    // No face detected — use full image
+    const fc = document.createElement('canvas');
+    fc.width = 400; fc.height = 400;
+    fc.getContext('2d').drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, 0, 0, 400, 400);
+    cropDataURL = fc.toDataURL('image/jpeg', 0.92);
+    faceCanvas = fc;
+  }
+
+  return { cropDataURL, faceDetected: !!detection };
+}
+
+// ── Main pipeline ──
+async function startPipeline(dataURL) {
+  try {
+    // Step 1: detect & crop
+    const { cropDataURL, faceDetected } = await detectAndCropFace(dataURL);
+
+    // Show face strip
+    const faceStripCanvas = document.getElementById('face-crop-canvas');
+    const img2 = new Image();
+    img2.src = cropDataURL;
+    await new Promise(r => img2.onload = r);
+    faceStripCanvas.width = 100; faceStripCanvas.height = 100;
+    faceStripCanvas.getContext('2d').drawImage(img2, 0, 0, 100, 100);
+    document.getElementById('face-strip-title').textContent = faceDetected ? 'Face detected & cropped' : 'Using full photo';
+    document.getElementById('face-strip-sub').textContent = faceDetected ? 'Zoomed in for precise analysis' : 'No isolated face detected — analysing whole image';
+
+    // Step 2: AI analysis
+    const base64 = cropDataURL.split(',')[1];
+    const result = await callClaudeAPI(base64, 'image/jpeg');
+    stopStepAnim();
+    renderResults(result, cropDataURL);
+
+  } catch(err) {
+    stopStepAnim();
+    showSection('upload');
+    const box = document.getElementById('error-box');
+    box.style.display = 'block';
+    box.textContent = '⚠ ' + (err.message || 'Analysis failed. Try a clearer photo.');
+  }
+}
+
+// ── Claude API call ──
+async function callClaudeAPI(base64, mediaType) {
+  const systemPrompt = `You are an expert AI facial analyst and personal stylist with deep knowledge of facial geometry, skin science, and style theory.
+
+Analyse the face in the image with extreme depth and return ONLY a valid JSON object — no extra text, no markdown fences.
+
+Return exactly this JSON structure:
+{
+  "faceShape": "Oval",
+  "faceShapeConfidence": 87,
+  "faceShapeDescription": "2-3 sentence description of shape, proportions, and defining geometry.",
+  "faceSymmetry": "High",
+  "jawline": "Defined",
+  "foreheadWidth": "Medium",
+  "cheekbones": "Prominent",
+  "chinShape": "Pointed",
+  "eyeShape": "Almond",
+  "eyeSpacing": "Average",
+  "noseShape": "Straight",
+  "lipShape": "Full",
+  "skinToneHex": "#C68B5E",
+  "skinToneName": "Warm Medium Brown",
+  "fitzpatrickScale": "Type III",
+  "undertone": "Warm",
+  "skinTexture": "Smooth",
+  "poreVisibility": "Low",
+  "skinConcerns": ["mild hyperpigmentation", "slight oiliness"],
+  "molesOrMarks": ["small mole left cheek"],
+  "darkCircles": "Mild",
+  "featureScores": {
+    "symmetry": 78,
+    "skinClarity": 82,
+    "jawDefinition": 65,
+    "cheekboneProminence": 70,
+    "overallHarmony": 80
+  },
+  "hairStyles": [
+    {"name": "Layered curtain bangs", "reason": "Softens jaw, adds volume at crown", "suitability": "Best"},
+    {"name": "Textured lob", "reason": "Elongates face and balances proportions", "suitability": "Great"},
+    {"name": "Voluminous waves", "reason": "Adds softness and movement", "suitability": "Good"},
+    {"name": "Sleek centre-part straight", "reason": "Overly emphasises jaw width", "suitability": "Avoid"}
+  ],
+  "hairColors": [
+    {"name": "Warm caramel highlights", "reason": "Complements warm undertone beautifully", "suitability": "Best"},
+    {"name": "Honey blonde balayage", "reason": "Brightens and warms the complexion", "suitability": "Great"},
+    {"name": "Rich auburn", "reason": "Adds warmth and contrast", "suitability": "Good"},
+    {"name": "Ash grey or platinum", "reason": "Clashes with warm undertone", "suitability": "Avoid"}
+  ],
+  "glasses": [
+    {"name": "Round wire frames", "reason": "Contrasts angles, adds softness", "suitability": "Best"},
+    {"name": "Oval thin frames", "reason": "Classic balance for most face shapes", "suitability": "Great"},
+    {"name": "Aviator style", "reason": "Adds width at top to balance shape", "suitability": "Good"},
+    {"name": "Boxy square frames", "reason": "Repeats and exaggerates angularity", "suitability": "Avoid"}
+  ],
+  "makeup": [
+    {"style": "Contouring", "tip": "Contour temples and jaw to sculpt and define."},
+    {"style": "Blush placement", "tip": "Apply blush diagonally from cheeks toward temples to lift."},
+    {"style": "Eye makeup", "tip": "Cat-eye liner to elongate and give upswept lift."},
+    {"style": "Lips", "tip": "Bold lip centres attention and balances the jaw."},
+    {"style": "Highlight", "tip": "Highlight bridge and cupid's bow to centralise focus."}
+  ],
+  "stylePersonality": "One sentence describing the person's ideal style archetype based on their facial features.",
+  "overallNotes": "2-3 sentence summary of standout features and the core styling philosophy for this face."
+}`;
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
+          { type: 'text', text: 'Analyse this face deeply and return the full JSON analysis.' }
+        ]
+      }]
+    })
+  });
+
+  const data = await response.json();
+  if (data.error) throw new Error(data.error.message);
+
+  const raw = (data.content || []).map(b => b.text || '').join('');
+  const cleaned = raw.replace(/```json|```/g, '').trim();
+  return JSON.parse(cleaned);
+}
+
+// ── Render ──
+function suitBadge(s) {
+  const map = { 'Best': 'badge-best', 'Great': 'badge-great', 'Good': 'badge-good', 'Avoid': 'badge-avoid' };
+  return `<span class="badge ${map[s] || 'badge-good'}">${s}</span>`;
+}
+
+function renderResults(d, cropDataURL) {
+  showSection('result');
+
+  // Copy face crop to result header canvas
+  const rc = document.getElementById('result-face-img');
+  rc.width = 80; rc.height = 80;
+  const img = new Image();
+  img.src = cropDataURL;
+  img.onload = () => rc.getContext('2d').drawImage(img, 0, 0, 80, 80);
+
+  // Header
+  document.getElementById('rh-shape').textContent = (d.faceShape || '—') + ' face · ' + (d.faceShapeConfidence || '—') + '% confidence';
+  document.getElementById('rh-meta').textContent = (d.fitzpatrickScale || '') + ' · ' + (d.undertone || '') + ' undertone · ' + (d.skinToneName || '');
+  document.getElementById('rh-tags').innerHTML = [
+    d.faceSymmetry + ' symmetry',
+    d.jawline + ' jaw',
+    d.cheekbones + ' cheekbones',
+    d.skinTexture + ' skin'
+  ].map(t => `<span class="tag">${t}</span>`).join('');
+
+  // Face detail
+  document.getElementById('r-face-detail').innerHTML = `
+    <p style="font-size:13px;color:var(--text2);margin-bottom:0.75rem;line-height:1.6;">${d.faceShapeDescription || ''}</p>
+    <ul class="dlist">
+      <li><span class="dk">Jawline</span><span class="dv">${d.jawline}</span></li>
+      <li><span class="dk">Forehead</span><span class="dv">${d.foreheadWidth}</span></li>
+      <li><span class="dk">Cheekbones</span><span class="dv">${d.cheekbones}</span></li>
+      <li><span class="dk">Chin</span><span class="dv">${d.chinShape}</span></li>
+      <li><span class="dk">Eye shape</span><span class="dv">${d.eyeShape}</span></li>
+      <li><span class="dk">Eye spacing</span><span class="dv">${d.eyeSpacing}</span></li>
+      <li><span class="dk">Nose</span><span class="dv">${d.noseShape}</span></li>
+      <li><span class="dk">Lips</span><span class="dv">${d.lipShape}</span></li>
+    </ul>`;
+
+  // Skin tone
+  document.getElementById('r-skin-tone').innerHTML = `
+    <div class="swatch-row">
+      <div class="swatch" style="background:${d.skinToneHex || '#c68b5e'};"></div>
+      <div class="swatch-info">
+        <div class="name">${d.skinToneName}</div>
+        <div class="meta">${d.fitzpatrickScale} · ${d.skinToneHex}</div>
+      </div>
+    </div>`;
+  document.getElementById('r-skin-list').innerHTML = `
+    <li><span class="dk">Undertone</span><span class="dv">${d.undertone}</span></li>
+    <li><span class="dk">Texture</span><span class="dv">${d.skinTexture}</span></li>
+    <li><span class="dk">Pore visibility</span><span class="dv">${d.poreVisibility}</span></li>
+    <li><span class="dk">Dark circles</span><span class="dv">${d.darkCircles}</span></li>`;
+
+  // Scores
+  if (d.featureScores) {
+    document.getElementById('r-scores').innerHTML = Object.entries(d.featureScores).map(([k, v]) => `
+      <div class="score-item">
+        <div class="score-top">
+          <span class="score-lbl">${k.replace(/([A-Z])/g,' $1').replace(/^\w/,c=>c.toUpperCase())}</span>
+          <span class="score-num">${Math.round(v)}</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${Math.round(v)}%;"></div></div>
+      </div>`).join('');
+  }
+
+  // Skin marks
+  const concerns = (d.skinConcerns || []).map(c => `<span class="concern concern-warn">${c}</span>`).join('');
+  const marks = (d.molesOrMarks || []).map(m => `<span class="concern concern-mark">● ${m}</span>`).join('');
+  document.getElementById('r-skin-marks').innerHTML =
+    (concerns ? `<p style="font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em;">Skin concerns</p><div style="margin-bottom:10px;">${concerns}</div>` : '') +
+    (marks ? `<p style="font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em;">Moles &amp; marks</p><div>${marks}</div>` :
+      (!concerns ? `<p style="font-size:13px;color:var(--text2);">No significant marks detected.</p>` : ''));
+
+  // Rec lists
+  const renderRec = (items, id) => {
+    document.getElementById(id).innerHTML = (items || []).map(item => `
+      <div class="rec-item">
+        <div class="rec-top">
+          <span class="rec-name">${item.name || item.style}</span>
+          ${item.suitability ? suitBadge(item.suitability) : ''}
+        </div>
+        <p class="rec-reason">${item.reason || item.tip}</p>
+      </div>`).join('');
+  };
+  renderRec(d.hairStyles, 'r-hair');
+  renderRec(d.hairColors, 'r-haircolor');
+  renderRec(d.glasses, 'r-glasses');
+
+  // Makeup
+  document.getElementById('r-makeup').innerHTML = (d.makeup || []).map(m => `
+    <div class="makeup-item">
+      <p class="makeup-style">${m.style}</p>
+      <p class="makeup-tip">${m.tip}</p>
+    </div>`).join('');
+
+  // Personality
+  document.getElementById('r-personality').innerHTML = `
+    <div class="personality-box"><p>${d.stylePersonality || ''}</p></div>
+    <div class="notes-box"><p>${d.overallNotes || ''}</p></div>`;
+}
+
+// ── Reset ──
+function resetAll() {
+  uploadedDataURL = null;
+  faceCanvas = null;
+  document.getElementById('file-input').value = '';
+  ['s1','s2','s3','s4'].forEach(n => document.getElementById(n).classList.remove('active'));
+  document.getElementById('s1').classList.add('active');
+  showSection('upload');
+}
+</script>
+</body>
+</html>
